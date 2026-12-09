@@ -6,6 +6,29 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [forgotMode, setForgotMode] = useState(false)
+
+  async function handleResetRequest(event) {
+    event.preventDefault()
+    if (loading) return
+    setLoading(true)
+    setError('')
+    setNotice('')
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: window.location.origin + '/' }
+      )
+      if (resetError) throw resetError
+      setNotice('Pokud účet existuje, dorazí e-mail s odkazem pro obnovu hesla.')
+    } catch (err) {
+      setError('Žádost se nepodařilo odeslat. Zkus to později.')
+      console.error('Password reset request failed:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -27,7 +50,7 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-[#f5f7f6] flex items-center justify-center p-4">
       <form
-        onSubmit={handleLogin}
+        onSubmit={forgotMode ? handleResetRequest : handleLogin}
         className="bg-white rounded-3xl shadow-lg p-8 w-full max-w-md"
       >
         <div className="text-center mb-8">
@@ -38,7 +61,7 @@ export default function Login() {
           </h1>
 
           <p className="text-gray-500 mt-2">
-            Přihlášení do aplikace
+            {forgotMode ? 'Obnova hesla' : 'Přihlášení do aplikace'}
           </p>
         </div>
 
@@ -56,6 +79,8 @@ export default function Login() {
           placeholder="vas@email.cz"
         />
 
+        {!forgotMode && (
+          <>
         <label className="block text-sm font-semibold mb-2">
           Heslo
         </label>
@@ -70,10 +95,17 @@ export default function Login() {
           placeholder="••••••••"
         />
 
+          </>
+        )}
+
         {error && (
           <p className="text-red-600 text-sm mb-4">
             {error}
           </p>
+        )}
+
+        {notice && (
+          <p role="status" className="text-emerald-700 text-sm mb-4">{notice}</p>
         )}
 
         <button
@@ -81,7 +113,20 @@ export default function Login() {
           disabled={loading}
           className="w-full bg-[#e9b348] text-[#21372e] font-bold py-4 rounded-2xl disabled:opacity-50"
         >
-          {loading ? 'Přihlašuji...' : 'Přihlásit se'}
+          {loading ? 'Pracuji...' : forgotMode ? 'Odeslat odkaz pro obnovu' : 'Přihlásit se'}
+        </button>
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setForgotMode(value => !value)
+            setError('')
+            setNotice('')
+          }}
+          className="mt-4 w-full text-sm text-emerald-800 underline disabled:opacity-50"
+        >
+          {forgotMode ? 'Zpět na přihlášení' : 'Zapomenuté heslo?'}
         </button>
       </form>
     </div>
